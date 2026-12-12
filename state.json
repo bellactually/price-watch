@@ -1,7 +1,7 @@
 {
   "available": true,
   "compare_at_price": null,
-  "fail_count": 5,
+  "fail_count": 6,
   "failing": true,
   "price": 50000,
   "restock_alerts": 3,
