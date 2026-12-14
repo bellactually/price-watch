@@ -1,0 +1,39 @@
+name: Olive Young watch
+
+on:
+  schedule:
+    - cron: "41 1,12 * * *"   # about 08:41 and 19:41 Vietnam time
+  workflow_dispatch:
+    inputs:
+      test_alert:
+        description: "Send a test alert to the phone"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: oliveyoung-watch
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Olive Young
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TEST_ALERT: ${{ inputs.test_alert }}
+        run: python3 oliveyoung_check.py
+      - name: Save state
+        run: |
+          if [ -n "$(git status --porcelain oliveyoung_state.json)" ]; then
+            git config user.name "price-watch"
+            git config user.email "price-watch@users.noreply.github.com"
+            git add oliveyoung_state.json
+            git commit -m "Update Olive Young watch state"
+            for i in 1 2 3; do git pull --rebase && git push && break; sleep 10; done
+          fi
