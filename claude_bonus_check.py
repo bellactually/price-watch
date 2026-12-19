@@ -1,6 +1,6 @@
 """Claude bonus watch: sends a phone alert via ntfy when Anthropic raises, doubles or resets
 Claude's usage limits (e.g. the 25-31 December 2025 holiday boost).
-Reads Claude's official change log feed and Google News, twice a day, in GitHub Actions.
+Reads Claude's official change log feed, Bing News and Hacker News, twice a day, in GitHub Actions.
 Each story is alerted once; also alerts if every source fails 4 runs in a row (about 2 days)."""
 import datetime
 import email.utils
@@ -10,14 +10,15 @@ import os
 import re
 import sys
 import time
-import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 
 OFFICIAL = "https://claude.com/changelog/rss.xml"
-NEWS_SEARCHES = [
-    "Anthropic Claude doubles usage limits when:4d",
-    "Claude holiday usage limits boost when:4d",
+# Google News blocks GitHub's machines, so news comes from Bing News and Hacker News
+NEWS_FEEDS = [
+    "https://www.bing.com/news/search?format=rss&qft=sortbydate%3d%221%22&q=Claude+usage+limits+doubled",
+    "https://www.bing.com/news/search?format=rss&qft=sortbydate%3d%221%22&q=Anthropic+Claude+holiday+usage+boost",
+    "https://hnrss.org/newest?q=Claude+usage+limits",
 ]
 USAGE_PAGE = "https://claude.ai/settings/usage"
 STATE_FILE = os.environ.get("BONUS_STATE_FILE", "claude_bonus_state.json")
@@ -105,9 +106,7 @@ def main():
     except (OSError, ValueError):
         state = {"seen": [], "fails": 0}
     now = datetime.datetime.now(datetime.timezone.utc)
-    feeds = [(OFFICIAL, True)] + [
-        ("https://news.google.com/rss/search?" + urllib.parse.urlencode(
-            {"q": q, "hl": "en-US", "gl": "US", "ceid": "US:en"}), False) for q in NEWS_SEARCHES]
+    feeds = [(OFFICIAL, True)] + [(u, False) for u in NEWS_FEEDS]
     hits, ok = [], 0
     for url, official in feeds:
         try:
